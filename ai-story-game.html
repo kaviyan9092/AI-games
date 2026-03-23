@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Shadow Quest - AI Story Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      width: 100vw; height: 100vh;
+      font-family: 'Segoe UI', 'Comic Sans MS', 'Comic Sans', cursive, sans-serif;
+      background: #181c24;
+      overflow-x: hidden;
+    }
+    body {
+      min-height: 100vh;
+      min-width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bg-img {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 1s;
+      pointer-events: none;
+    }
+    .bg-img.active { opacity: 1; }
+    .game-container {
+      position: relative;
+      z-index: 1;
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .story-box {
+      background: rgba(30,30,40,0.92);
+      border-radius: 24px;
+      box-shadow: 0 8px 32px #000a, 0 0 32px 8px #ffb34744;
+      max-width: 420px;
+      width: 90vw;
+      margin: 24px 0;
+      padding: 32px 24px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      animation: fadeIn 1s;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(30px);} to { opacity: 1; transform: translateY(0);} }
+    .story-box.glow {
+      box-shadow: 0 0 32px 8px #ffd70088, 0 8px 32px #000a;
+      animation: glowPulse 2s infinite alternate;
+    }
+    @keyframes glowPulse { from { box-shadow: 0 0 32px 8px #ffd70044, 0 8px 32px #000a;} to { box-shadow: 0 0 48px 16px #ffd700cc, 0 8px 32px #000a;} }
+    .game-title {
+      font-size: 2.3rem;
+      font-weight: bold;
+      color: #ffb347;
+      margin-bottom: 18px;
+      text-shadow: 2px 2px 0 #fff, 4px 4px 0 #ffd700;
+      letter-spacing: 2px;
+      text-align: center;
+    }
+    .hero-img, .villain-img {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: #fff9c4;
+      box-shadow: 0 2px 12px #ffd54f88;
+      margin-bottom: 12px;
+      object-fit: contain;
+      border: 4px solid #ffb347;
+      transition: filter 0.3s;
+    }
+    .villain-img {
+      background: #222;
+      border: 4px solid #333;
+      box-shadow: 0 2px 12px #333a;
+    }
+    .story-text {
+      color: #fff;
+      font-size: 1.15rem;
+      min-height: 60px;
+      margin: 18px 0 10px 0;
+      text-align: center;
+      letter-spacing: 0.5px;
+      line-height: 1.5;
+      text-shadow: 0 2px 8px #000a;
+      min-width: 200px;
+      min-height: 48px;
+    }
+    .choices {
+      display: flex;
+      gap: 16px;
+      margin: 18px 0 0 0;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .game-btn {
+      background: linear-gradient(90deg, #ffb347 0%, #ffcc33 100%);
+      color: #222;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 28px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px #ffd54f;
+      transition: background 0.2s, transform 0.2s, color 0.2s;
+      outline: none;
+      margin-top: 8px;
+      letter-spacing: 1px;
+    }
+    .game-btn:hover {
+      background: linear-gradient(90deg, #ffcc33 0%, #ffb347 100%);
+      color: #fff;
+      transform: scale(1.07);
+    }
+    .restart-btn {
+      background: #222;
+      color: #ffb347;
+      border: 2px solid #ffb347;
+      margin-top: 18px;
+      font-size: 1rem;
+      padding: 8px 20px;
+      border-radius: 10px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .restart-btn:hover {
+      background: #ffb347;
+      color: #222;
+    }
+    .the-end {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: #ffb347;
+      margin: 24px 0 8px 0;
+      text-shadow: 2px 2px 0 #fff, 4px 4px 0 #ffd700;
+      animation: pop 1s infinite alternate;
+      letter-spacing: 2px;
+    }
+    @keyframes pop { from { transform: scale(1);} to { transform: scale(1.07);} }
+    /* Running boy animation */
+    .running-boy-container {
+      position: relative;
+      width: 160px;
+      height: 120px;
+      margin: 0 auto 12px auto;
+      overflow: visible;
+    }
+    .running-boy {
+      width: 80px;
+      height: 80px;
+      background: url('https://opengameart.org/sites/default/files/Running%20Boy%20Sprite%20Sheet.png') left center;
+      background-size: 640px 80px;
+      animation: run-boy-frames 0.8s steps(8) infinite, run-boy-move 2.2s linear forwards;
+      position: absolute;
+      left: 0;
+      bottom: 0;
+    }
+    @keyframes run-boy-frames {
+      from { background-position-x: 0; }
+      to { background-position-x: -640px; }
+    }
+    @keyframes run-boy-move {
+      from { left: 0; }
+      to { left: 80px; }
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+    .choice-input {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      width: 60%;
+      background: #222;
+      color: #ffd700;
+      outline: none;
+      transition: border 0.2s;
+    }
+    .choice-input:focus { border: 1.5px solid #ffb347; }
+    .voice-btn {
+      background: #333;
+      color: #ffd700;
+      border: 2px solid #ffd700;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-left: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .voice-btn.listening {
+      background: #ffd700;
+      color: #222;
+      border: 2px solid #ffb347;
+      animation: pop 1s infinite alternate;
+    }
+    @media (max-width: 600px) {
+      .story-box { padding: 16px 4px; min-height: 300px;}
+      .hero-img, .villain-img { width: 80px; height: 80px;}
+      .game-title { font-size: 1.3rem;}
+    }
+  </style>
+</head>
+<body>
+  <!-- Backgrounds for each scene -->
+  <img src="https://img.freepik.com/free-vector/forest-landscape-scene-daytime_1308-60334.jpg?w=800" class="bg-img" id="bg-forest" alt="Cartoon Forest">
+  <img src="https://img.freepik.com/free-vector/underground-cave-background-video-conferencing_23-2148655022.jpg?w=800" class="bg-img" id="bg-battle" alt="Cartoon Battle">
+  <img src="https://img.freepik.com/free-vector/beautiful-village-landscape-scene_1308-60336.jpg?w=800" class="bg-img" id="bg-village" alt="Cartoon Village">
+
+  <div class="game-container">
+    <div class="story-box glow" id="game-box">
+      <!-- Content will be injected by JS -->
+    </div>
+  </div>
+  <audio id="bg-music" src="https://cdn.pixabay.com/audio/2022/10/16/audio_12b6b6b7b7.mp3" loop></audio>
+  <script>
+    // Game state
+    const state = {
+      scene: 'start',
+      choice: null,
+      history: [],
+      isListening: false
+    };
+
+    // Scene data
+    const scenes = {
+      start: {
+        bg: 'bg-forest',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        text: '',
+        html: `
+          <div class="game-title">AI Story Game</div>
+          <img class="hero-img" src="https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg" alt="Hero">
+          <div class="story-text" id="story-text"></div>
+          <button class="game-btn" onclick="nextScene('intro')">Start Game</button>
+        `,
+        narration: "Welcome to the AI Story Game. Click Start Game to begin your adventure."
+      },
+      intro: {
+        bg: 'bg-forest',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        text: "You awaken in a mystical forest. A shadowy figure with glowing eyes blocks your path.",
+        html: `
+          <img class="hero-img" src="https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg" alt="Hero">
+          <div class="story-text" id="story-text"></div>
+          <button class="game-btn" onclick="nextScene('choice')">Continue</button>
+        `,
+        narration: "You awaken in a mystical forest. A shadowy figure with glowing eyes blocks your path."
+      },
+      choice: {
+        bg: 'bg-forest',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        text: "What will you do?",
+        html: `
+          <img class="hero-img" src="https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg" alt="Hero">
+          <div class="story-text" id="story-text"></div>
+          <div class="input-row">
+            <input id="choice-input" class="choice-input" type="text" placeholder="Type: confront or run away" autocomplete="off" />
+            <button class="voice-btn" id="voice-btn" onclick="startVoiceInput()" type="button">🎤</button>
+          </div>
+          <div class="choices">
+            <button class="game-btn" onclick="makeChoice('confront')">Confront</button>
+            <button class="game-btn" onclick="makeChoice('run')">Run Away</button>
+          </div>
+        `,
+        narration: "What will you do? Confront the villain, or run away? You can type, click, or use your voice."
+      },
+      confront: {
+        bg: 'bg-battle',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        villain: 'https://openmoji.org/data/color/svg/1F47B.svg',
+        text: "You draw your sword and face the villain in a dramatic battle!",
+        html: `
+          <img class="hero-img" src="https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg" alt="Hero">
+          <img class="villain-img" src="https://openmoji.org/data/color/svg/1F47B.svg" alt="Villain" style="margin-left:16px;">
+          <div class="story-text" id="story-text"></div>
+          <button class="game-btn" onclick="nextScene('dialogue')">Continue</button>
+        `,
+        narration: "You draw your sword and face the villain in a dramatic battle!"
+      },
+      run: {
+        bg: 'bg-forest',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        text: "You run as fast as you can, escaping the villain's grasp. You reach a peaceful village.",
+        html: `
+          <div class="running-boy-container">
+            <div class="running-boy" id="running-boy"></div>
+          </div>
+          <div class="story-text" id="story-text"></div>
+          <button class="game-btn" onclick="nextScene('village')">Continue</button>
+        `,
+        narration: "You run as fast as you can, escaping the villain's grasp. You reach a peaceful village."
+      },
+      dialogue: {
+        bg: 'bg-battle',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        villain: 'https://openmoji.org/data/color/svg/1F47B.svg',
+        text: `"I will defeat you!"\n\n"You're too late, fool!"`,
+        html: `
+          <img class="hero-img" src="https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg" alt="Hero">
+          <img class="villain-img" src="https://openmoji.org/data/color/svg/1F47B.svg" alt="Villain" style="margin-left:16px;">
+          <div class="story-text" id="story-text"></div>
+          <button class="game-btn" onclick="nextScene('village')">Continue</button>
+        `,
+        narration: "I will defeat you! You're too late, fool!"
+      },
+      village: {
+        bg: 'bg-village',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        text: "You arrive at a peaceful village. The townsfolk cheer your bravery.",
+        html: `
+          <div class="running-boy-container">
+            <div class="running-boy" id="running-boy"></div>
+          </div>
+          <div class="story-text" id="story-text"></div>
+          <button class="game-btn" onclick="nextScene('end')">Next</button>
+        `,
+        narration: "You arrive at a peaceful village. The townsfolk cheer your bravery."
+      },
+      end: {
+        bg: 'bg-village',
+        hero: 'https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg',
+        text: "Congratulations! You became the hero of the land.",
+        html: `
+          <div class="the-end">THE END</div>
+          <img class="hero-img" src="https://openmoji.org/data/color/svg/1F9D9-200D-2642-FE0F.svg" alt="Hero">
+          <div class="story-text" id="story-text"></div>
+          <button class="restart-btn" onclick="restartGame()">Restart</button>
+        `,
+        narration: "Congratulations! You became the hero of the land. The end."
+      }
+    };
+
+    // Typing animation for story text
+    function typeText(element, text, cb) {
+      element.textContent = '';
+      let i = 0;
+      function type() {
+        if (i < text.length) {
+          element.textContent += text[i++];
+          setTimeout(type, 28);
+        } else if (cb) {
+          cb();
+        }
+      }
+      type();
+    }
+
+    // Speech synthesis
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.02;
+      utter.pitch = 1.1;
+      utter.volume = 1;
+      utter.lang = 'en-US';
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Scene rendering
+    function renderScene() {
+      const scene = scenes[state.scene];
+      // Set background
+      document.querySelectorAll('.bg-img').forEach(bg => bg.classList.remove('active'));
+      if (scene.bg) document.getElementById(scene.bg).classList.add('active');
+      // Set HTML
+      const box = document.getElementById('game-box');
+      box.classList.toggle('glow', state.scene !== 'end');
+      box.innerHTML = scene.html;
+      // Typing animation and voice
+      const textEl = document.getElementById('story-text');
+      if (textEl && scene.text) {
+        typeText(textEl, scene.text, () => speak(scene.narration || scene.text));
+      } else if (scene.narration) {
+        speak(scene.narration);
+      }
+      // Setup input/voice for choice scene
+      if (state.scene === 'choice') {
+        const input = document.getElementById('choice-input');
+        if (input) {
+          input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              processChoice(input.value);
+            }
+          });
+        }
+        if (state.isListening) {
+          document.getElementById('voice-btn').classList.add('listening');
+        }
+      }
+    }
+
+    // Navigation
+    function nextScene(next) {
+      state.history.push(state.scene);
+      state.scene = next;
+      state.isListening = false;
+      renderScene();
+    }
+    function makeChoice(choice) {
+      processChoice(choice);
+    }
+    function processChoice(choice) {
+      choice = (choice || '').toLowerCase();
+      if (choice.includes('confront') || choice.includes('fight')) nextScene('confront');
+      else if (choice.includes('run')) nextScene('run');
+      else if (choice.includes('hide')) nextScene('run');
+      else speak("Please type or say 'confront' or 'run away'.");
+    }
+    function restartGame() {
+      state.scene = 'start';
+      state.choice = null;
+      state.history = [];
+      state.isListening = false;
+      renderScene();
+    }
+
+    // Voice input
+    let recognition;
+    function startVoiceInput() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert('Voice recognition not supported in this browser.');
+        return;
+      }
+      if (recognition) recognition.abort();
+      recognition = new webkitSpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      state.isListening = true;
+      renderScene();
+      recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        processChoice(transcript);
+        state.isListening = false;
+        renderScene();
+      };
+      recognition.onerror = function() {
+        state.isListening = false;
+        renderScene();
+      };
+      recognition.onend = function() {
+        state.isListening = false;
+        renderScene();
+      };
+      recognition.start();
+    }
+
+    // Background music
+    let musicStarted = false;
+    function startMusic() {
+      if (!musicStarted) {
+        const music = document.getElementById('bg-music');
+        music.volume = 0.18;
+        music.play();
+        musicStarted = true;
+      }
+    }
+    document.body.addEventListener('click', startMusic, { once: true });
+
+    // Initial render
+    renderScene();
+    // Responsive fix for mobile
+    window.addEventListener('resize', () => window.scrollTo({ top: 0 }));
+
+  </script>
+</body>
+</html>
